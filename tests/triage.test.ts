@@ -21,3 +21,19 @@ test('provider serializes supplied evidence and parses JSON without exposing key
  const result=await openAIProvider('test-only','test-model')('release',input);
  assert.deepEqual(result,{observation:'example',severity:'low',evidenceIds:['E01'],suggestedCheck:'inspect release'});
 });
+
+test('demo fixtures require an exact evidence snapshot, independent of order',async()=>{
+ const reordered=await triage({...input,events:[...input.events].reverse()},demoProvider,'demo');
+ assert.ok(reordered.findings.every(x=>'finding' in x && x.finding.severity!=='unknown'));
+ const changed=[
+   input.events.map(e=>e.id==='E01'?{...e,time:'2026-01-01T09:10:00Z'}:e),
+   input.events.map(e=>e.id==='E01'?{...e,kind:'log' as const}:e),
+   input.events.map(e=>e.id==='E01'?{...e,detail:'Different release'}:e),
+   [...input.events,{...input.events[0],id:'E99'}],
+   input.events.slice(1)
+ ];
+ for(const events of changed){
+   const result=await triage({...input,events},demoProvider,'demo');
+   assert.ok(result.findings.every(x=>'finding' in x && x.finding.severity==='unknown' && x.finding.evidenceIds.length===0));
+ }
+});

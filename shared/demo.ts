@@ -14,7 +14,11 @@ export const demoFindings:Record<Role,Finding> = {
 };
 export function fixture(role:Role, request:TriageRequest):Finding {
  const expected = events.filter(e=>e.tenant==='northwind-demo');
- if(request.tenant==='northwind-demo' && expected.every(e=>request.events.some(x=>x.id===e.id&&x.detail===e.detail))){
+ // Fixtures describe this exact evidence snapshot, not just matching identifiers.
+ if(request.tenant==='northwind-demo' && request.events.length===expected.length &&
+    expected.every(e=>request.events.some(x=>
+      x.id===e.id && x.tenant===e.tenant && x.time===e.time &&
+      x.kind===e.kind && x.detail===e.detail))){
    return demoFindings[role];
  }
  return {observation:'No predefined finding for this selection. Live mode can evaluate supplied events.',severity:'unknown',evidenceIds:[],suggestedCheck:'Review the selected evidence manually.'};
