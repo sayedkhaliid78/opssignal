@@ -37,3 +37,22 @@ test('demo fixtures require an exact evidence snapshot, independent of order',as
    assert.ok(result.findings.every(x=>'finding' in x && x.finding.severity==='unknown' && x.finding.evidenceIds.length===0));
  }
 });
+
+test('severity assessments require unique evidence citations',async()=>{
+ const base={observation:'Review the supplied evidence.',suggestedCheck:'Inspect telemetry'};
+ for(const finding of [
+   {...base,severity:'high',evidenceIds:[]},
+   {...base,severity:'low',evidenceIds:['E01','E01']},
+   {...base,severity:'unknown',evidenceIds:['E01','E01']}
+ ]){
+   const r=await triage(input,async()=>finding,'live');
+   assert.ok(r.findings.every(x=>'error' in x));
+ }
+ for(const finding of [
+   {...base,severity:'unknown',evidenceIds:[]},
+   {...base,severity:'medium',evidenceIds:['E01']}
+ ]){
+   const r=await triage(input,async()=>finding,'live');
+   assert.ok(r.findings.every(x=>'finding' in x));
+ }
+});

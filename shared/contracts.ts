@@ -17,6 +17,9 @@ export const findingSchema = z.object({
   severity: z.enum(['low','medium','high','unknown']),
   evidenceIds: z.array(z.string()).max(10),
   suggestedCheck: z.string().min(1).max(300)
+}).superRefine(({severity,evidenceIds},ctx)=>{
+  if(severity!=='unknown' && evidenceIds.length===0) ctx.addIssue({code:'custom',path:['evidenceIds'],message:'A severity assessment requires cited evidence'});
+  if(new Set(evidenceIds).size!==evidenceIds.length) ctx.addIssue({code:'custom',path:['evidenceIds'],message:'Duplicate evidence citation'});
 });
 export type Role = typeof roles[number];
 export type Event = z.infer<typeof telemetrySchema>;
