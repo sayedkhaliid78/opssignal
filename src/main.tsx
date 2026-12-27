@@ -1,6 +1,6 @@
 import React,{useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
-import {roles, type TriageResult} from '../shared/contracts.ts';
+import {roles, validateTriageResult, type TriageResult} from '../shared/contracts.ts';
 import {events,fixture} from '../shared/demo.ts';
 import {createLatestRequest} from './latestRequest.ts';
 import './styles.css';
@@ -18,7 +18,7 @@ function App(){
     const input={tenant,events:selection};
     if(live){
      const r=await fetch('/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'live',input}),signal:request.signal});
-     const j=await r.json();if(!r.ok)throw Error(j.error??'Analysis failed');if(requests.isCurrent(request))setResult(j);
+     const j=await r.json();if(!r.ok)throw Error(typeof j?.error==='string'?j.error:'Analysis failed');if(requests.isCurrent(request))setResult(validateTriageResult(j,'live',input));
     }else{
      if(requests.isCurrent(request))setResult({mode:'demo',findings:roles.map(role=>({role,finding:fixture(role,input)})),needsReview:true});
     }

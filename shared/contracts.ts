@@ -21,9 +21,29 @@ export const findingSchema = z.object({
   if(severity!=='unknown' && evidenceIds.length===0) ctx.addIssue({code:'custom',path:['evidenceIds'],message:'A severity assessment requires cited evidence'});
   if(new Set(evidenceIds).size!==evidenceIds.length) ctx.addIssue({code:'custom',path:['evidenceIds'],message:'Duplicate evidence citation'});
 });
+export const roleResultSchema=z.union([
+  z.strictObject({role:z.enum(roles),finding:findingSchema}),
+  z.strictObject({role:z.enum(roles),error:z.string().min(1).max(300)})
+]);
+export const triageResultSchema=z.object({
+  mode:z.enum(['demo','live']),
+  findings:z.array(roleResultSchema).length(roles.length),
+  needsReview:z.literal(true)
+}).superRefine(({findings},ctx)=>{
+  if(new Set(findings.map(f=>f.role)).size!==roles.length) ctx.addIssue({code:'custom',path:['findings'],message:'Each specialist must appear exactly once'});
+});
 export type Role = typeof roles[number];
 export type Event = z.infer<typeof telemetrySchema>;
 export type Finding = z.infer<typeof findingSchema>;
 export type TriageRequest = z.infer<typeof requestSchema>;
-export type RoleResult = {role:Role; finding:Finding}|{role:Role;error:string};
-export type TriageResult = {mode:'demo'|'live'; findings:RoleResult[]; needsReview:true};
+export type RoleResult = z.infer<typeof roleResultSchema>;
+export type TriageResult = z.infer<typeof triageResultSchema>;
+
+// The HTTP response is untrusted until its shape, mode and citations are checked.
+export function validateTriageResult(raw:unknown,mode:TriageResult['mode'],input:TriageRequest):TriageResult{
+  const parsed=triageResultSchema.safeParse(raw);
+  if(!parsed.success || parsed.data.mode!==mode) throw new Error('Invalid analysis response.');
+  const evidence=new Set(input.events.filter(e=>e.tenant===input.tenant).map(e=>e.id));
+  if(parsed.data.findings.some(f=>'finding' in f && f.finding.evidenceIds.some(id=>!evidence.has(id)))) throw new Error('Analysis response references unknown evidence.');
+  return parsed.data;
+}
