@@ -13,13 +13,19 @@ export const demoFindings:Record<Role,Finding> = {
  release:{observation:'The timing follows a gateway release; correlation is not proof of causation.',severity:'medium',evidenceIds:['E01','E02'],suggestedCheck:'Review release diffs and compare pre/post-release telemetry.'}
 };
 export function fixture(role:Role, request:TriageRequest):Finding {
- const expected = events.filter(e=>e.tenant==='northwind-demo');
+ const expected = events.filter(e=>e.tenant===request.tenant);
  // Fixtures describe this exact evidence snapshot, not just matching identifiers.
- if(request.tenant==='northwind-demo' && request.events.length===expected.length &&
+ const exactSnapshot = expected.length>0 && request.events.length===expected.length &&
     expected.every(e=>request.events.some(x=>
       x.id===e.id && x.tenant===e.tenant && x.time===e.time &&
-      x.kind===e.kind && x.detail===e.detail))){
-   return demoFindings[role];
+      x.kind===e.kind && x.detail===e.detail));
+ if(exactSnapshot && request.tenant==='northwind-demo') return demoFindings[role];
+ if(exactSnapshot && request.tenant==='contoso-demo' && role==='reliability'){
+   return {
+     observation:'The sampled HTTP error rate is 0.1%. One metric cannot establish service availability or overall health.',
+     severity:'unknown',evidenceIds:['E06'],
+     suggestedCheck:'Inspect a newer error-rate sample and corroborate with latency and availability checks.'
+   };
  }
  return {observation:'No predefined finding for this selection. Live mode can evaluate supplied events.',severity:'unknown',evidenceIds:[],suggestedCheck:'Review the selected evidence manually.'};
 }

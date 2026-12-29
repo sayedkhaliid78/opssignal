@@ -4,7 +4,7 @@ A portfolio prototype for incident triage in a multi-tenant SaaS setting. Built 
 
 ## What it demonstrates
 
-- A synthetic event timeline with tenant-specific selection; no real customer data. A deterministic metric freshness indicator uses the fixed demo clock (09:17 UTC) and a ten-minute threshold; delayed telemetry does not establish a service outage.
+- A synthetic event timeline with tenant-specific selection; no real customer data. A deterministic metric freshness indicator uses the fixed demo clock (09:17 UTC) and a ten-minute threshold; delayed telemetry does not establish a service outage. The Contoso sample cites its one HTTP error-rate observation while explicitly leaving overall health unknown; modifying the evidence invalidates the predefined finding.
 - Three specialist prompts (reliability, database, release) executed concurrently by the backend.
 - Schema validation and evidence-ID checks; malformed or unsupported findings fail closed.
 - Partial failures do not hide the successful findings. Recommendations are read-only and require human review.

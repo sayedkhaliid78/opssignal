@@ -56,3 +56,21 @@ test('severity assessments require unique evidence citations',async()=>{
    assert.ok(r.findings.every(x=>'finding' in x));
  }
 });
+
+test('Contoso snapshot cites its one metric without asserting overall health',async()=>{
+ const sample={tenant:'contoso-demo',events:events.filter(e=>e.tenant==='contoso-demo')};
+ const result=await triage(sample,demoProvider,'demo');
+ const reliability=result.findings.find(f=>f.role==='reliability');
+ assert.ok(reliability && 'finding' in reliability);
+ assert.equal(reliability.finding.severity,'unknown');
+ assert.deepEqual(reliability.finding.evidenceIds,['E06']);
+ assert.match(reliability.finding.observation,/cannot establish service availability/);
+ assert.ok(result.findings.filter(f=>f.role!=='reliability').every(f=>'finding' in f && f.finding.severity==='unknown' && f.finding.evidenceIds.length===0));
+ for(const changed of [
+   [{...sample.events[0],detail:'HTTP error rate rises to 12%.'}],
+   [...sample.events,{...sample.events[0],id:'E07'}]
+ ]){
+   const revised=await triage({...sample,events:changed},demoProvider,'demo');
+   assert.ok(revised.findings.every(f=>'finding' in f && f.finding.severity==='unknown' && f.finding.evidenceIds.length===0));
+ }
+});
