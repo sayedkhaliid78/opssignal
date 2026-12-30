@@ -7,6 +7,22 @@ export function createApp(config:{apiKey?:string;model?:string}={}){
  const app=express();
  app.disable('x-powered-by');
  app.use((_req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');next()});
+ // The backend is local-only. Reject non-local Host values (including DNS rebinding)
+ // and mismatched browser origins before parsing a body or invoking a provider.
+ app.use((req,res,next)=>{
+   const host=req.get('host')??'';
+   if(!/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/i.test(host)){
+     res.status(403).json({error:'Only local requests are allowed.'});return
+   }
+   let localOrigin:string;
+   try{localOrigin=new URL('http://'+host).origin}
+   catch{res.status(403).json({error:'Only local requests are allowed.'});return}
+   const origin=req.get('origin');
+   if(origin!==undefined&&origin!==localOrigin){
+     res.status(403).json({error:'Only same-origin browser requests are allowed.'});return
+   }
+   next();
+ });
  app.use(express.json({limit:'24kb'}));
  app.get('/api/status',(_req,res)=>res.json({liveEnabled:!!config.apiKey}));
  app.post('/api/triage',async(req,res)=>{

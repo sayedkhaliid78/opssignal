@@ -22,7 +22,7 @@ npm start
 
 Open http://127.0.0.1:3000. To run real LLM analysis, copy .env.example to .env, configure your own OpenAI API key and supported model, then run `npm start`. API usage may incur charges. Never commit .env or enter a key into the browser.
 
-The live backend is deliberately bound to loopback. The static Pages build supports offline sample analysis only. Production deployment would require authenticated tenant authorization, rate limits, persistent storage, redaction, request auditing, evaluation, and deployment security. Evidence validation ensures cited IDs exist; it does not establish that the model's reasoning is correct.
+The live backend is deliberately bound to loopback and accepts only local Host headers and same-origin browser requests (local CLI requests without an Origin are allowed). This is defense in depth against unwanted browser access, not authentication. The static Pages build supports offline sample analysis only. Production deployment would require authenticated tenant authorization, rate limits, persistent storage, redaction, request auditing, evaluation, and deployment security. Evidence validation ensures cited IDs exist; it does not establish that the model's reasoning is correct.
 
 ## Architecture
 
