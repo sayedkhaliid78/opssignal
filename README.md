@@ -7,7 +7,7 @@ A portfolio prototype for incident triage in a multi-tenant SaaS setting. Built 
 - A synthetic event timeline with tenant-specific selection; no real customer data. A deterministic metric freshness indicator uses the fixed demo clock (09:17 UTC) and a ten-minute threshold; delayed telemetry does not establish a service outage. The Contoso sample cites its one HTTP error-rate observation while explicitly leaving overall health unknown; modifying the evidence invalidates the predefined finding.
 - Three specialist prompts (reliability, database, release) executed concurrently by the backend.
 - Schema validation and evidence-ID checks; malformed or unsupported findings fail closed.
-- Partial failures do not hide the successful findings. Recommendations are read-only and require human review.
+- Partial failures do not hide the successful findings; a persistent accessible status summarizes completed, missing and reviewed results. Recommendations are read-only and require human review.
 - Offline fixture mode lets reviewers see the UX without any API key; it is explicitly labeled and does not pretend to use an LLM.
 
 ## Run locally (Node 24+)

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {roles, validateTriageResult, type TriageResult} from '../shared/contracts.ts';
 import {events,fixture} from '../shared/demo.ts';
 import {createLatestRequest} from './latestRequest.ts';
+import {AnalysisStatus} from './analysisStatus.ts';
 import {demoObservationTime,metricFreshness} from '../shared/freshness.ts';
 import './styles.css';
 const labels={reliability:'Reliability',data:'Database',release:'Release'};
@@ -35,9 +36,9 @@ function App(){
    <div className="notice">{live?'Live requests use the server-configured LLM.':'Demo mode uses predefined findings, not live AI.'} Suggestions are read-only; operator approval is required.</div>
    <section className="grid"><article className="panel"><div className="sectionhead"><h2>Evidence timeline</h2><span>{selection.length} events</span></div><p className="notice" role="status">Sample freshness at {demoObservationTime.slice(11,16)} UTC (10-minute threshold): <strong>{freshness.status==='unknown'?'Unknown: '+freshness.reason:`${freshness.status==='delayed'?'Delayed telemetry':'Current telemetry'} · ${freshness.evidenceId}, ${Math.floor(freshness.ageMs/60000)}m ${Math.floor(freshness.ageMs%60000/1000)}s old`}</strong>. Not a service availability check.</p>{selection.map(e=><div key={e.id} className="event"><span className="id">{e.id}</span><div><small>{e.kind.toUpperCase()} · {e.time.slice(11,16)} UTC</small><p>{e.detail}</p></div></div>)}</article>
    <article className="panel"><div className="sectionhead"><h2>Specialist findings</h2><span>{result?.mode.toUpperCase()??'STANDBY'}</span></div>
-    {err&&<p role="alert">{err}</p>}{!result&&!busy&&<p className="muted">Run triage to view the findings.</p>}{busy&&<p className="muted">Checking evidence with three specialists…</p>}
+    {err&&<p role="alert">{err}</p>}<AnalysisStatus busy={busy} error={err} result={result} reviewed={review}/>
     {result?.findings.map(x=><div className="finding" key={x.role}><h3>{labels[x.role]} {'finding' in x&&<span className={'severity '+x.finding.severity}>{x.finding.severity}</span>}</h3>{'finding' in x?<><p>{x.finding.observation}</p><small>Evidence: {x.finding.evidenceIds.join(', ')||'None'}</small><p className="check">Next check: {x.finding.suggestedCheck}</p></>:<p>{x.error}</p>}</div>)}
-    {result&&<button className="secondary" onClick={()=>setReview(true)} disabled={review}>{review?'Reviewed ✓':'Mark findings reviewed'}</button>}
+    {result&&<button className="secondary" onClick={()=>setReview(true)} disabled={review}>{review?'Marked reviewed ✓':'Mark results reviewed'}</button>}
    </article></section><footer>OpsSignal · local educational prototype · No automated remediation or actual customer data.</footer>
  </main>
 }
