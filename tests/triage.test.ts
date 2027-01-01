@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {triage,demoProvider} from '../server/triage.ts';
+import {triage,demoProvider,openAIProvider} from '../server/triage.ts';
 import {events} from '../shared/demo.ts';
 const input={tenant:'northwind-demo',events:events.filter(e=>e.tenant==='northwind-demo')};
 test('all three findings and human review',async()=>{const r=await triage(input,demoProvider,'demo');assert.equal(r.findings.length,3);assert.ok(r.findings.every(x=>'finding' in x));assert.equal(r.needsReview,true)});
@@ -10,13 +10,12 @@ test('unknown citations fail closed',async()=>{const r=await triage(input,async(
 test('parallel calls and partial failure',async()=>{let active=0,max=0;const r=await triage(input,async(role,request)=>{active++;max=Math.max(max,active);await new Promise(r=>setTimeout(r,15));active--;if(role==='data')throw new Error('timeout');return demoProvider(role,request)},'live');assert.equal(max,3);assert.equal(r.findings.filter(x=>'error' in x).length,1);});
 test('malformed output cannot become a finding',async()=>{const r=await triage(input,async()=>({observation:'no severity'}),'live');assert.ok(r.findings.every(x=>'error' in x))});
 test('provider serializes supplied evidence and parses JSON without exposing key to client',async(t)=>{
- const {openAIProvider}=await import('../server/triage.ts');
  t.mock.method(globalThis,'fetch',async(url:unknown,opt:RequestInit)=>{
    assert.equal(url,'https://api.openai.com/v1/chat/completions');
    assert.equal((opt.headers as Record<string,string>).Authorization,'Bearer test-only');
    const body=JSON.parse(String(opt.body));assert.equal(body.model,'test-model');
    assert.equal(JSON.parse(body.messages[1].content).tenant,input.tenant);
-   return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({observation:'example',severity:'low',evidenceIds:['E01'],suggestedCheck:'inspect release'})}}]}),{status:200});
+   return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{role:'assistant',refusal:null,content:JSON.stringify({observation:'example',severity:'low',evidenceIds:['E01'],suggestedCheck:'inspect release'})}}]}),{status:200});
  });
  const result=await openAIProvider('test-only','test-model')('release',input);
  assert.deepEqual(result,{observation:'example',severity:'low',evidenceIds:['E01'],suggestedCheck:'inspect release'});
@@ -73,4 +72,33 @@ test('Contoso snapshot cites its one metric without asserting overall health',as
    const revised=await triage({...sample,events:changed},demoProvider,'demo');
    assert.ok(revised.findings.every(f=>'finding' in f && f.finding.severity==='unknown' && f.finding.evidenceIds.length===0));
  }
+});
+
+test('incomplete, refused or malformed provider responses cannot become findings',async(t)=>{
+ const content=JSON.stringify({observation:'example',severity:'low',evidenceIds:['E01'],suggestedCheck:'inspect release'});
+ const message={role:'assistant',content,refusal:null};
+ let payload:unknown;
+ const stub=t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify(payload),{status:200}));
+ const provider=openAIProvider('test-only','test-model');
+ const cases=[
+   {choices:[{finish_reason:'length',message}]},
+   {choices:[{finish_reason:'content_filter',message}]},
+   {choices:[{finish_reason:'tool_calls',message}]},
+   {choices:[{message}]},
+   {choices:[{finish_reason:'stop',message:{...message,refusal:'Unable to help'}}]},
+   {choices:[{finish_reason:'stop',message:{...message,content:null}}]},
+   {choices:[{finish_reason:'stop',message:{...message,content:'not JSON'}}]},
+   {choices:[]}
+ ];
+ for(const bad of cases){
+   payload=bad;
+   const result=await triage(input,provider,'live');
+   assert.equal(result.findings.length,3);
+   assert.ok(result.findings.every(f=>'error' in f));
+   assert.equal(result.needsReview,true);
+ }
+ payload={choices:[{finish_reason:'stop',message}]};
+ const valid=await triage(input,provider,'live');
+ assert.ok(valid.findings.every(f=>'finding' in f));
+ assert.equal(stub.mock.callCount(),3*(cases.length+1));
 });
