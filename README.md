@@ -6,7 +6,7 @@ A portfolio prototype for incident triage in a multi-tenant SaaS setting. Built 
 
 - A synthetic event timeline with tenant-specific selection; no real customer data. A deterministic metric freshness indicator uses the fixed demo clock (09:17 UTC) and a ten-minute threshold; delayed telemetry does not establish a service outage. The Contoso sample cites its one HTTP error-rate observation while explicitly leaving overall health unknown; modifying the evidence invalidates the predefined finding.
 - Three specialist prompts (reliability, database, release) executed concurrently by the backend.
-- Schema validation and evidence-ID checks; malformed or unsupported findings fail closed. The live provider checks [completion metadata](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) before accepting text, so incomplete or refused completions are unavailable even if they contain valid JSON.
+- Schema validation and evidence-ID checks; blank telemetry is rejected before provider calls, and malformed, blank or unsupported findings fail closed. The live provider checks [completion metadata](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) before accepting text, so incomplete or refused completions are unavailable even if they contain valid JSON.
 - Partial failures do not hide the successful findings; a persistent accessible status summarizes completed, missing and reviewed results. Recommendations are read-only and require human review.
 - Offline fixture mode lets reviewers see the UX without any API key; it is explicitly labeled and does not pretend to use an LLM.
 

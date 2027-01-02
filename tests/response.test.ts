@@ -33,3 +33,16 @@ test('response must cite evidence from the selected tenant',async()=>{
  const invalid={...result,findings:result.findings.map(f=>'finding' in f?{...f,finding:{...f.finding,evidenceIds:['E06']}}:f)};
  assert.throws(()=>validateTriageResult(invalid,'demo',input),/unknown evidence/);
 });
+
+test('blank finding text and blank failure messages cannot be rendered',async()=>{
+ const result=await triage(input,demoProvider,'demo');
+ const first=result.findings[0];
+ assert.ok('finding' in first);
+ for(const invalid of [
+   {...first,finding:{...first.finding,observation:' \n'}},
+   {...first,finding:{...first.finding,suggestedCheck:'\t '}},
+   {role:first.role,error:'   '}
+ ]){
+   assert.throws(()=>validateTriageResult({...result,findings:[invalid,...result.findings.slice(1)]},'demo',input),/Invalid analysis response/);
+ }
+});

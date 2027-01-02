@@ -102,3 +102,30 @@ test('incomplete, refused or malformed provider responses cannot become findings
  assert.ok(valid.findings.every(f=>'finding' in f));
  assert.equal(stub.mock.callCount(),3*(cases.length+1));
 });
+
+test('blank telemetry cannot reach specialist providers',async()=>{
+ let called=0;
+ const provider=async()=>{called++;return {}};
+ for(const bad of [
+   {tenant:'  ',events:input.events.map(e=>({...e,tenant:'  '}))},
+   {...input,events:[{...input.events[0],id:'\t '}]},
+   {...input,events:[{...input.events[0],detail:' \n\t'}]}
+ ]){
+   await assert.rejects(triage(bad,provider,'live'));
+ }
+ assert.equal(called,0);
+});
+
+test('blank specialist observation or check produces an unavailable result',async()=>{
+ const valid={observation:'  Observe evidence. ',severity:'medium',evidenceIds:['E01'],suggestedCheck:'Inspect latency.'};
+ for(const invalid of [
+   {...valid,observation:' \t'},
+   {...valid,suggestedCheck:'\n '},
+   {...valid,evidenceIds:[' ']}
+ ]){
+   const result=await triage(input,async role=>role==='data'?invalid:valid,'live');
+   assert.equal(result.findings.filter(f=>'error' in f).length,1);
+   assert.ok(result.findings.some(f=>f.role==='data'&&'error' in f));
+   assert.ok(result.findings.every(f=>'error' in f||f.finding.observation===valid.observation));
+ }
+});
